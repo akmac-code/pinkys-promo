@@ -35,6 +35,15 @@
       "duration": 12
     },
     {
+      "type": "text",
+      "theme": "dark",
+      "title": "Xmas Sale! ",
+      "subtitle": "",
+      "kicker": "Items currently instock",
+      "footer": "Coming up next",
+      "duration": 5
+    },
+    {
       "type": "image",
       "src": "media/xmas-bedspreads.jpg",
       "end": "2026-12-25",
