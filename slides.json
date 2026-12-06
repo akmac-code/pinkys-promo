@@ -91,6 +91,16 @@
     {
       "type": "video",
       "src": "media/pinkys-ventures-services-16x9-20261206-142519.mp4"
+    },
+    {
+      "type": "image",
+      "src": "media/pinky-s-ice-flyer-rebrand-20261206-143043.jpg",
+      "duration": 12
+    },
+    {
+      "type": "image",
+      "src": "media/pinky-s-ventures-generator-renta-20261206-143104.jpg",
+      "duration": 6
     }
   ]
 }
