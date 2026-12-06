@@ -32,6 +32,30 @@
       "duration": 12
     },
     {
+      "type": "image",
+      "src": "media/xmas-bedspreads.jpg",
+      "end": "2026-12-25",
+      "duration": 12
+    },
+    {
+      "type": "image",
+      "src": "media/xmas-bath-mats.jpg",
+      "end": "2026-12-25",
+      "duration": 12
+    },
+    {
+      "type": "image",
+      "src": "media/xmas-bags-black.jpg",
+      "end": "2026-12-25",
+      "duration": 12
+    },
+    {
+      "type": "image",
+      "src": "media/xmas-bag-brown.jpg",
+      "end": "2026-12-25",
+      "duration": 12
+    },
+    {
       "type": "text",
       "theme": "light",
       "kicker": "Stay connected",
