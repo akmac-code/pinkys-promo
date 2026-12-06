@@ -37,11 +37,11 @@
     {
       "type": "text",
       "theme": "dark",
-      "title": "Xmas Sale! ",
+      "title": "Christmas Sale! ",
       "subtitle": "",
       "kicker": "Items currently instock",
-      "footer": "Coming up next",
-      "duration": 5
+      "duration": 5,
+      "footer": "Coming up next..."
     },
     {
       "type": "image",
