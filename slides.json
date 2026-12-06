@@ -73,6 +73,11 @@
       "subtitle": "Planning an event? WhatsApp us.",
       "footer": "876-232-4477",
       "duration": 10
+    },
+    {
+      "type": "image",
+      "src": "media/1000599748-20261206-124424.jpg",
+      "duration": 12
     }
   ]
 }
