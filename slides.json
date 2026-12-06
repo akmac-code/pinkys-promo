@@ -80,10 +80,6 @@
       "duration": 8
     },
     {
-      "type": "video",
-      "src": "media/pinkys-ventures-services-9x16-20261206-142153.mp4"
-    },
-    {
       "type": "text",
       "theme": "dark",
       "kicker": "Rentals by Pinky's Ventures",
@@ -91,6 +87,10 @@
       "subtitle": "Planning an event? WhatsApp us.",
       "footer": "876-232-4477",
       "duration": 10
+    },
+    {
+      "type": "video",
+      "src": "media/pinkys-ventures-services-16x9-20261206-142519.mp4"
     }
   ]
 }
