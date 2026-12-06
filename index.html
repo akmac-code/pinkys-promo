@@ -90,6 +90,18 @@
     opacity: .8;
   }
 
+  /* Logo on text slides: logo right, text left */
+  .layer .text img.logo {
+    position: absolute; right: 4%; top: 50%;
+    transform: translateY(-50%);
+    width: 44%; height: auto; max-height: 82%;
+    object-fit: contain; background: transparent;
+  }
+  .text.has-logo .title { max-width: 52%; }
+  .text.has-logo .subtitle { max-width: 50%; }
+  .text.has-logo .footer { right: 50%; }
+  .text.has-logo .brand { display: none; }
+
   /* Tiny status dot, bottom-right: green = live config, amber = offline copy */
   #status {
     position: fixed; right: 10px; bottom: 10px;
@@ -190,7 +202,8 @@
     if (list.length) return list;
     // Nothing scheduled: fall back so the screen is never blank
     return [{
-      type: "text", theme: "dark",
+      type: "text", theme: "light",
+      logo: (config && config.defaults && config.defaults.logo) || null,
       kicker: "Welcome to", title: "Pinky's HQ",
       subtitle: (config && config.defaults && config.defaults.fallbackSubtitle) || "Your hideaway in Mandeville",
       duration: 15
@@ -221,9 +234,11 @@
     } else {
       var theme = slide.theme || "pink";
       var brand = (config && config.defaults && config.defaults.brand) || "Pinky's HQ";
+      var logo = slide.logo === false ? null : (slide.logo || null);
       el = document.createElement("div");
-      el.className = "text " + theme;
+      el.className = "text " + theme + (logo ? " has-logo" : "");
       el.innerHTML =
+        (logo ? '<img class="logo" alt="" src="' + esc(logo) + '">' : '') +
         '<div class="brand">' + esc(brand) + '</div>' +
         (slide.kicker ? '<div class="kicker">' + esc(slide.kicker) + '</div>' : '') +
         '<div class="title">' + esc(slide.title) + '</div>' +

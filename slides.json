@@ -2,17 +2,19 @@
   "defaults": {
     "duration": 10,
     "brand": "Pinky's HQ",
-    "fallbackSubtitle": "Your hideaway in Mandeville"
+    "fallbackSubtitle": "Your hideaway in Mandeville",
+    "logo": "media/pinkys-hq-logo.png"
   },
   "slides": [
     {
       "type": "text",
-      "theme": "pink",
-      "kicker": "Welcome to the hideaway",
-      "title": "Pinky's HQ",
+      "theme": "light",
+      "kicker": "Welcome to",
+      "title": "The Hideaway",
       "subtitle": "Cold drinks. Good vibes. Indoor & outdoor seating.",
       "footer": "Three Chains Rd · 4th gate on the right",
-      "duration": 12
+      "duration": 12,
+      "logo": "media/pinkys-hq-logo.png"
     },
     {
       "type": "text",
