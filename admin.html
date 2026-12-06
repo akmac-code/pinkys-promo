@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Pinky's HQ · Screen Admin</title>
+<style>
+  :root {
+    --pink: #e8318a; --pink-soft: #fde7f1; --ink: #1a1418; --muted: #7a6f75;
+    --line: #eadfe4; --bg: #faf6f8; --ok: #138a4c; --warn: #b26a00; --bad: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+         background: var(--bg); color: var(--ink); padding-bottom: 96px; }
+  header { background: var(--ink); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); }
+  header a { color: #fff; opacity: .8; font-size: 13px; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  p.hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; line-height: 1.45; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    font-size: 16px; background: #fff; color: var(--ink); font-family: inherit; min-width: 0; max-width: 100%; }
+  textarea { min-height: 64px; resize: vertical; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  button { font: inherit; font-size: 15px; border-radius: 10px; border: 1px solid var(--line);
+           background: #fff; color: var(--ink); padding: 10px 14px; cursor: pointer; }
+  button.primary { background: var(--pink); border-color: var(--pink); color: #fff; font-weight: 600; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions.big button { flex: 1; padding: 14px; font-weight: 600; }
+
+  .slide { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line);
+           border-radius: 12px; background: #fff; margin-bottom: 10px; }
+  .slide.off { opacity: .45; }
+  .slide.expired { border-style: dashed; }
+  .thumb { width: 112px; height: 63px; border-radius: 6px; flex: none; overflow: hidden; background: #111;
+           display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px;
+           text-align: center; padding: 4px; }
+  .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; }
+  .thumb.text { background: var(--pink); font-weight: 800; font-size: 11px; line-height: 1.1; }
+  .thumb.text.dark { background: #1a0d14; }
+  .thumb.text.light { background: #fff6fa; color: var(--ink); border: 1px solid var(--line); }
+  .meta { flex: 1; min-width: 0; }
+  .meta .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta .sched { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .meta .sched .exp { color: var(--bad); font-weight: 600; }
+  .ctrls { display: flex; flex-direction: column; gap: 4px; }
+  .ctrls button { padding: 4px 10px; font-size: 13px; }
+  .editor { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; width: 100%; }
+  .slide-wrap { margin-bottom: 10px; }
+  .slide-wrap .slide { margin-bottom: 0; }
+  .slide-wrap .editor-card { border: 1px solid var(--line); border-top: none; border-radius: 0 0 12px 12px;
+                             background: #fff; padding: 4px 14px 14px; margin-top: -6px; }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; }
+  .days label { display: flex; align-items: center; gap: 4px; margin: 0; padding: 6px 9px;
+                border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 13px; }
+
+  #savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line);
+             padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; }
+  #savebar .msg { flex: 1; font-size: 13px; color: var(--muted); }
+  #savebar .msg.dirty { color: var(--warn); font-weight: 600; }
+  #savebar .msg.ok { color: var(--ok); font-weight: 600; }
+  #savebar .msg.err { color: var(--bad); font-weight: 600; }
+
+  dialog { border: none; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh; }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog .inner { padding: 18px; overflow: auto; max-height: 92vh; }
+  canvas.preview { width: 100%; border-radius: 8px; background: #000; display: block; margin-top: 10px; }
+  .hidden { display: none !important; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot"></span>
+  <h1>Pinky's HQ · Screen Admin</h1>
+  <a href="./" target="_blank" rel="noopener">Preview ↗</a>
+</header>
+
+<main>
+  <!-- One-time setup -->
+  <section id="setup" class="card hidden">
+    <h2>Connect to GitHub (one time on this device)</h2>
+    <label for="token">GitHub access token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+    <p class="hint">Use a fine-grained token that can only touch the <b>pinkys-promo</b> repo (Contents: Read and write). It's saved only in this browser on this device.</p>
+    <div class="actions" style="margin-top:12px"><button class="primary" id="saveToken">Connect</button></div>
+    <p class="hint" id="setupErr" style="color:var(--bad)"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="actions big" style="margin-bottom:14px">
+      <button class="primary" id="addFlyerBtn">+ Add flyer</button>
+      <button id="addTextBtn">+ Text slide</button>
+      <button id="addVideoBtn">+ Video</button>
+    </div>
+    <div id="list"></div>
+    <p class="hint" style="text-align:center">Changes reach the TV about 2 minutes after you tap Save. <a href="#" id="logout">Disconnect this device</a></p>
+  </section>
+</main>
+
+<div id="savebar" class="hidden">
+  <div class="msg" id="saveMsg">Loading…</div>
+  <button class="primary" id="saveBtn" disabled>Save to TV</button>
+</div>
+
+<!-- Add flyer dialog -->
+<dialog id="flyerDlg">
+  <div class="inner">
+    <h2>Add flyer</h2>
+    <label>Pick 1 or 2 flyers (2 = shown side by side)</label>
+    <input id="flyerFiles" type="file" accept="image/*" multiple>
+    <canvas id="flyerCanvas" class="preview hidden" width="1920" height="1080"></canvas>
+    <div class="row">
+      <div><label>Show for (seconds)</label><input id="flyerDur" type="number" min="3" max="120" value="12"></div>
+      <div><label>Stop showing after (optional)</label><input id="flyerEnd" type="date"></div>
+    </div>
+    <p class="hint" id="flyerInfo">Square or portrait flyers are placed on the Pinky's background automatically. Wide 16:9 images fill the screen.</p>
+    <div class="actions" style="margin-top:14px">
+      <button class="primary" id="flyerUpload" disabled>Add to slideshow</button>
+      <button id="flyerCancel">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Add video dialog -->
+<dialog id="videoDlg">
+  <div class="inner">
+    <h2>Add video</h2>
+    <label>MP4 video (1080p, under 20 MB plays best on the TV)</label>
+    <input id="videoFile" type="file" accept="video/mp4">
+    <p class="hint" id="videoInfo">Plays muted, then moves to the next slide when it ends.</p>
+    <label>Stop showing after (optional)</label><input id="videoEnd" type="date">
+    <div class="actions" style="margin-top:14px">
+      <button class="primary" id="videoUpload" disabled>Add to slideshow</button>
+      <button id="videoCancel">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- config ----------
+  var OWNER = "akmac-code", REPO = "pinkys-promo", BRANCH = "main";
+  var API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/";
+  var TOKEN_KEY = "pinkys-screen-admin-token";
+  var LOGO = "media/pinkys-hq-logo.png";
+  var DAY_KEYS = ["mon","tue","wed","thu","fri","sat","sun"];
+  var DAY_NAMES = {mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat",sun:"Sun"};
+
+  var $ = function (id) { return document.getElementById(id); };
+  var token = null, cfg = null, sha = null, dirty = false, openIdx = -1;
+  var localPreview = {};   // src -> object URL for files uploaded this session (Pages takes ~1 min to publish)
+
+  // ---------- storage ----------
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+  function setToken(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+
+  // ---------- base64 helpers ----------
+  function utf8ToB64(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    var bin = atob(b64.replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function blobToB64(blob) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(",")[1]); };
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // ---------- GitHub API ----------
+  function gh(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    }, opts.headers || {});
+    return fetch(API + path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) {
+          var msg = body && body.message ? body.message : ("HTTP " + r.status);
+          if (r.status === 401) msg = "Token rejected — check it or create a new one.";
+          if (r.status === 403 || r.status === 404) msg = msg + " (does the token have Contents: Read and write on pinkys-promo?)";
+          if (r.status === 409) msg = "Someone else saved first — reload the page and try again.";
+          var err = new Error(msg); err.status = r.status; throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function loadConfig() {
+    return gh("slides.json?ref=" + BRANCH + "&t=" + Date.now(), { cache: "no-store" }).then(function (f) {
+      sha = f.sha;
+      cfg = JSON.parse(b64ToUtf8(f.content));
+      if (!Array.isArray(cfg.slides)) cfg.slides = [];
+      cfg.defaults = cfg.defaults || {};
+    });
+  }
+
+  function saveConfig() {
+    var body = JSON.stringify(cfg, null, 2) + "\n";
+    return gh("slides.json", {
+      method: "PUT",
+      body: JSON.stringify({ message: "Update slides (screen admin)", content: utf8ToB64(body), sha: sha, branch: BRANCH })
+    }).then(function (res) { sha = res.content.sha; });
+  }
+
+  function uploadFile(path, blob, message) {
+    return blobToB64(blob).then(function (b64) {
+      return gh(path, { method: "PUT", body: JSON.stringify({ message: message, content: b64, branch: BRANCH }) });
+    });
+  }
+
+  // ---------- flyer composer (1920x1080, Pinky's dark background) ----------
+  var W = 1920, H = 1080;
+
+  function loadImage(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { res(img); };
+      img.onerror = function () { rej(new Error("Couldn't read " + file.name)); };
+      img.src = url;
+    });
+  }
+
+  function drawBackground(ctx) {
+    ctx.fillStyle = "#0d0a0c"; ctx.fillRect(0, 0, W, H);
+    var g = ctx.createRadialGradient(W * 0.95, H * 0.05, 0, W * 0.95, H * 0.05, W * 0.75);
+    g.addColorStop(0, "rgba(150,30,95,0.95)");
+    g.addColorStop(0.5, "rgba(110,22,70,0.45)");
+    g.addColorStop(1, "rgba(13,10,12,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function drawCard(ctx, img, x, y, w, h) {
+    var r = Math.round(Math.min(w, h) * 0.035);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
+    roundRectPath(ctx, x, y, w, h, r); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.restore();
+    ctx.save(); roundRectPath(ctx, x, y, w, h, r); ctx.clip();
+    ctx.drawImage(img, x, y, w, h); ctx.restore();
+  }
+
+  // Lay out 1–2 images; returns a description for the hint text
+  function compose(canvas, imgs) {
+    var ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    if (imgs.length === 1) {
+      var im = imgs[0], ar = im.naturalWidth / im.naturalHeight;
+      if (ar > 1.6 && ar < 1.95) {           // already TV-shaped: fill the screen
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+        var s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+        var dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+        ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        return "Wide image: fills the whole screen.";
+      }
+      drawBackground(ctx);
+      var maxW = 1700, maxH = 960;
+      var sc = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
+      var w = Math.round(im.naturalWidth * sc), h = Math.round(im.naturalHeight * sc);
+      drawCard(ctx, im, Math.round((W - w) / 2), Math.round((H - h) / 2), w, h);
+      return "Placed on the Pinky's background.";
+    }
+    drawBackground(ctx);
+    var gap = 60, boxW = (1800 - gap) / 2, boxH = 900;
+    var sizes = imgs.map(function (m) {
+      var k = Math.min(boxW / m.naturalWidth, boxH / m.naturalHeight);
+      return [Math.round(m.naturalWidth * k), Math.round(m.naturalHeight * k)];
+    });
+    var total = sizes[0][0] + sizes[1][0] + gap, x = Math.round((W - total) / 2);
+    imgs.forEach(function (m, i) {
+      drawCard(ctx, m, x, Math.round((H - sizes[i][1]) / 2), sizes[i][0], sizes[i][1]);
+      x += sizes[i][0] + gap;
+    });
+    return "Two flyers side by side on the Pinky's background.";
+  }
+
+  function canvasToJpeg(canvas) {
+    return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.86); });
+  }
+
+  function slugName(base, ext) {
+    var slug = String(base || "flyer").toLowerCase().replace(/\.[a-z0-9]+$/, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "flyer";
+    var d = new Date(), pad = function (n) { return String(n).padStart(2, "0"); };
+    var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+    return "media/" + slug + "-" + stamp + "." + ext;
+  }
+
+  // ---------- schedule summary ----------
+  function fmtDate(iso) { if (!iso) return ""; var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function schedText(s) {
+    var parts = [];
+    if (s.days && s.days.length) parts.push(DAY_KEYS.filter(function (k) { return s.days.indexOf(k) !== -1; }).map(function (k) { return DAY_NAMES[k]; }).join(", "));
+    if (s.from && s.to) parts.push(s.from + "–" + s.to);
+    if (s.start) parts.push("from " + fmtDate(s.start));
+    if (s.end) parts.push((s.end < today() ? '<span class="exp">ended ' : "until ") + fmtDate(s.end) + (s.end < today() ? "</span>" : ""));
+    parts.push((s.duration || (cfg.defaults && cfg.defaults.duration) || 10) + "s" + (s.type === "video" ? " max" : ""));
+    return parts.join(" · ") || "Always";
+  }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  function slideName(s) {
+    if (s.type === "text") return s.title || "(text slide)";
+    return (s.src || "").replace(/^media\//, "");
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    var list = $("list");
+    if (!cfg.slides.length) { list.innerHTML = '<div class="empty">No slides yet. Add a flyer to get started.</div>'; return; }
+    list.innerHTML = "";
+    cfg.slides.forEach(function (s, i) {
+      var wrap = document.createElement("div"); wrap.className = "slide-wrap";
+      var row = document.createElement("div");
+      row.className = "slide" + (s.enabled === false ? " off" : "") + (s.end && s.end < today() ? " expired" : "");
+      var thumb;
+      if (s.type === "image") thumb = '<div class="thumb"><img loading="lazy" src="' + esc(localPreview[s.src] || s.src) + '" alt=""></div>';
+      else if (s.type === "video") thumb = '<div class="thumb">▶ video</div>';
+      else thumb = '<div class="thumb text ' + esc(s.theme || "pink") + '">' + esc(s.title || "") + '</div>';
+      row.innerHTML = thumb +
+        '<div class="meta"><div class="name">' + (i + 1) + ". " + esc(slideName(s)) + (s.enabled === false ? " (hidden)" : "") + '</div>' +
+        '<div class="sched">' + schedText(s) + '</div></div>' +
+        '<div class="ctrls">' +
+          '<button data-act="up" ' + (i === 0 ? "disabled" : "") + ' aria-label="Move up">▲</button>' +
+          '<button data-act="edit">' + (openIdx === i ? "Close" : "Edit") + '</button>' +
+          '<button data-act="down" ' + (i === cfg.slides.length - 1 ? "disabled" : "") + ' aria-label="Move down">▼</button>' +
+        '</div>';
+      row.querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () { onRowAction(b.getAttribute("data-act"), i); });
+      });
+      wrap.appendChild(row);
+      if (openIdx === i) wrap.appendChild(buildEditor(s, i));
+      list.appendChild(wrap);
+    });
+  }
+
+  function field(label, html) { return "<label>" + label + "</label>" + html; }
+
+  function buildEditor(s, i) {
+    var box = document.createElement("div"); box.className = "editor-card";
+    var h = "";
+    if (s.type === "text") {
+      h += field("Theme", '<select data-k="theme"><option value="pink">Pink</option><option value="dark">Dark</option><option value="light">Cream</option></select>');
+      h += field("Small top line", '<input type="text" data-k="kicker">');
+      h += field("Big title", '<textarea data-k="title"></textarea>');
+      h += field("Subtitle", '<textarea data-k="subtitle"></textarea>');
+      h += field("Footer", '<textarea data-k="footer"></textarea>');
+      h += '<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="logo"> Show Pinky\'s HQ logo</label>';
+      h += '<p class="hint">Press Enter in a box for a new line on the TV.</p>';
+    }
+    h += '<div class="row"><div>' + field("Show for (seconds)", '<input type="number" min="3" max="600" data-k="duration">') + '</div>' +
+         '<div>' + field("Visible", '<select data-k="enabled"><option value="1">Showing</option><option value="0">Hidden</option></select>') + '</div></div>';
+    h += '<div class="row"><div>' + field("Start date", '<input type="date" data-k="start">') + '</div>' +
+         '<div>' + field("End date", '<input type="date" data-k="end">') + '</div></div>';
+    h += field("Only on these days (none ticked = every day)", '<div class="days">' + DAY_KEYS.map(function (k) {
+      return '<label><input type="checkbox" data-day="' + k + '"> ' + DAY_NAMES[k] + '</label>'; }).join("") + '</div>');
+    h += '<div class="row"><div>' + field("From time", '<input type="time" data-k="from">') + '</div>' +
+         '<div>' + field("To time", '<input type="time" data-k="to">') + '</div></div>';
+    h += '<p class="hint">Times are optional. Overnight works too, e.g. 20:00 to 02:00.</p>';
+    h += '<div class="actions" style="margin-top:12px"><button class="danger" data-act="delete">Delete slide</button></div>';
+    box.innerHTML = h;
+
+    // fill values
+    box.querySelectorAll("[data-k]").forEach(function (el) {
+      var k = el.getAttribute("data-k");
+      if (k === "logo") el.checked = !!s.logo;
+      else if (k === "enabled") el.value = s.enabled === false ? "0" : "1";
+      else if (k === "theme") el.value = s.theme || "pink";
+      else el.value = s[k] == null ? "" : s[k];
+    });
+    box.querySelectorAll("[data-day]").forEach(function (el) { el.checked = !!(s.days && s.days.indexOf(el.getAttribute("data-day")) !== -1); });
+
+    // write back on change
+    box.addEventListener("input", function (e) { applyEdit(e.target, s); });
+    box.addEventListener("change", function (e) { applyEdit(e.target, s); render(); });
+    box.querySelector('[data-act="delete"]').addEventListener("click", function () {
+      if (!confirm("Delete this slide from the slideshow?")) return;
+      cfg.slides.splice(i, 1); openIdx = -1; markDirty(); render();
+    });
+    return box;
+  }
+
+  function applyEdit(el, s) {
+    var day = el.getAttribute("data-day");
+    if (day) {
+      var days = (s.days || []).filter(function (d) { return d !== day; });
+      if (el.checked) days.push(day);
+      if (days.length) s.days = days; else delete s.days;
+      return markDirty();
+    }
+    var k = el.getAttribute("data-k"); if (!k) return;
+    if (k === "logo") { if (el.checked) s.logo = LOGO; else delete s.logo; }
+    else if (k === "enabled") { if (el.value === "0") s.enabled = false; else delete s.enabled; }
+    else if (k === "duration") { var n = parseInt(el.value, 10); if (n > 0) s.duration = n; else delete s.duration; }
+    else if (el.value === "" && k !== "title") delete s[k];
+    else s[k] = el.value;
+    if ((k === "from" || k === "to") && !(s.from && s.to)) { /* keep partial; player ignores until both set */ }
+    markDirty();
+  }
+
+  function onRowAction(act, i) {
+    if (act === "up" && i > 0) { swap(i, i - 1); if (openIdx === i) openIdx = i - 1; else if (openIdx === i - 1) openIdx = i; }
+    else if (act === "down" && i < cfg.slides.length - 1) { swap(i, i + 1); if (openIdx === i) openIdx = i + 1; else if (openIdx === i + 1) openIdx = i; }
+    else if (act === "edit") { openIdx = openIdx === i ? -1 : i; render(); return; }
+    else return;
+    markDirty(); render();
+  }
+  function swap(a, b) { var t = cfg.slides[a]; cfg.slides[a] = cfg.slides[b]; cfg.slides[b] = t; }
+
+  // ---------- save bar ----------
+  function setMsg(text, cls) { var m = $("saveMsg"); m.textContent = text; m.className = "msg " + (cls || ""); }
+  function markDirty() { dirty = true; $("saveBtn").disabled = false; setMsg("Unsaved changes — tap Save to update the TV", "dirty"); }
+
+  function validate() {
+    for (var i = 0; i < cfg.slides.length; i++) {
+      var s = cfg.slides[i];
+      if (s.type === "text" && !String(s.title || "").trim()) return "Slide " + (i + 1) + " needs a big title.";
+      if ((s.from && !s.to) || (!s.from && s.to)) return "Slide " + (i + 1) + ": set both From and To times, or neither.";
+      if (s.start && s.end && s.start > s.end) return "Slide " + (i + 1) + ": start date is after end date.";
+    }
+    return null;
+  }
+
+  $("saveBtn").addEventListener("click", function () {
+    var problem = validate();
+    if (problem) { setMsg(problem, "err"); return; }
+    $("saveBtn").disabled = true; setMsg("Saving…");
+    saveConfig().then(function () {
+      dirty = false; setMsg("Saved ✓ The TV will update in about 2 minutes.", "ok");
+    }).catch(function (e) {
+      $("saveBtn").disabled = false; setMsg("Save failed: " + e.message, "err");
+    });
+  });
+
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------- add flyer ----------
+  var flyerImgs = [], flyerNames = [];
+  $("addFlyerBtn").addEventListener("click", function () {
+    $("flyerFiles").value = ""; $("flyerCanvas").classList.add("hidden");
+    $("flyerUpload").disabled = true; flyerImgs = [];
+    $("flyerInfo").textContent = "Square or portrait flyers are placed on the Pinky's background automatically. Wide 16:9 images fill the screen.";
+    $("flyerDlg").showModal();
+  });
+  $("flyerCancel").addEventListener("click", function () { $("flyerDlg").close(); });
+  $("flyerFiles").addEventListener("change", function (e) {
+    var files = Array.prototype.slice.call(e.target.files || [], 0, 2);
+    if (!files.length) return;
+    if ((e.target.files || []).length > 2) alert("Only the first 2 flyers are used for one slide. Add the rest as separate slides.");
+    flyerNames = files.map(function (f) { return f.name; });
+    Promise.all(files.map(loadImage)).then(function (imgs) {
+      flyerImgs = imgs;
+      var c = $("flyerCanvas"); c.classList.remove("hidden");
+      $("flyerInfo").textContent = compose(c, imgs) + " This is exactly how it will look on the TV.";
+      $("flyerUpload").disabled = false;
+    }).catch(function (err) { alert(err.message); });
+  });
+  $("flyerUpload").addEventListener("click", function () {
+    var btn = $("flyerUpload"); btn.disabled = true; btn.textContent = "Uploading…";
+    var path = slugName(flyerNames[0], "jpg");
+    canvasToJpeg($("flyerCanvas")).then(function (blob) {
+      return uploadFile(path, blob, "Add flyer " + path.replace("media/", "")).then(function () {
+        localPreview[path] = URL.createObjectURL(blob);
+        var slide = { type: "image", src: path };
+        var d = parseInt($("flyerDur").value, 10); if (d > 0 && d !== 10) slide.duration = d;
+        if ($("flyerEnd").value) slide.end = $("flyerEnd").value;
+        cfg.slides.push(slide);
+        $("flyerDlg").close(); markDirty(); render();
+        setMsg("Flyer uploaded. Tap Save to put it on the TV.", "dirty");
+      });
+    }).catch(function (e) { alert("Upload failed: " + e.message); })
+      .then(function () { btn.disabled = false; btn.textContent = "Add to slideshow"; });
+  });
+
+  // ---------- add video ----------
+  $("addVideoBtn").addEventListener("click", function () {
+    $("videoFile").value = ""; $("videoUpload").disabled = true; $("videoEnd").value = "";
+    $("videoInfo").textContent = "Plays muted, then moves to the next slide when it ends.";
+    $("videoDlg").showModal();
+  });
+  $("videoCancel").addEventListener("click", function () { $("videoDlg").close(); });
+  $("videoFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var mb = f.size / 1048576;
+    if (mb > 45) { $("videoInfo").textContent = "That video is " + mb.toFixed(0) + " MB — too big. Compress it under 20 MB first."; $("videoUpload").disabled = true; return; }
+    $("videoInfo").textContent = mb.toFixed(1) + " MB" + (mb > 20 ? " — may stutter on this TV; under 20 MB is better." : " — good size.");
+    $("videoUpload").disabled = false;
+  });
+  $("videoUpload").addEventListener("click", function () {
+    var f = $("videoFile").files[0]; if (!f) return;
+    var btn = $("videoUpload"); btn.disabled = true; btn.textContent = "Uploading…";
+    var path = slugName(f.name, "mp4");
+    uploadFile(path, f, "Add video " + path.replace("media/", "")).then(function () {
+      var slide = { type: "video", src: path };
+      if ($("videoEnd").value) slide.end = $("videoEnd").value;
+      cfg.slides.push(slide);
+      $("videoDlg").close(); markDirty(); render();
+      setMsg("Video uploaded. Tap Save to put it on the TV.", "dirty");
+    }).catch(function (e) { alert("Upload failed: " + e.message); })
+      .then(function () { btn.disabled = false; btn.textContent = "Add to slideshow"; });
+  });
+
+  // ---------- add text slide ----------
+  $("addTextBtn").addEventListener("click", function () {
+    cfg.slides.push({ type: "text", theme: "pink", kicker: "", title: "New slide", subtitle: "" });
+    openIdx = cfg.slides.length - 1; markDirty(); render();
+    var last = $("list").lastElementChild; if (last) last.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // ---------- setup / start ----------
+  function start() {
+    $("setup").classList.add("hidden");
+    $("app").classList.remove("hidden"); $("savebar").classList.remove("hidden");
+    setMsg("Loading slides…");
+    loadConfig().then(function () {
+      render(); setMsg("Up to date with the TV.", "ok");
+    }).catch(function (e) {
+      if (e.status === 401) { setToken(null); showSetup("That token didn't work: " + e.message); return; }
+      setMsg("Couldn't load slides: " + e.message, "err");
+    });
+  }
+  function showSetup(err) {
+    $("app").classList.add("hidden"); $("savebar").classList.add("hidden");
+    $("setup").classList.remove("hidden"); $("setupErr").textContent = err || "";
+  }
+  $("saveToken").addEventListener("click", function () {
+    var t = $("token").value.trim();
+    if (!t) return;
+    token = t; setToken(t); $("token").value = ""; start();
+  });
+  $("logout").addEventListener("click", function (e) {
+    e.preventDefault();
+    if (!confirm("Remove the GitHub token from this device?")) return;
+    setToken(null); token = null; showSetup();
+  });
+
+  token = getToken();
+  if (token) start(); else showSetup();
+})();
+</script>
+</body>
+</html>
