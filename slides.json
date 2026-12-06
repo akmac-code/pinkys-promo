@@ -22,7 +22,8 @@
       "kicker": "Ask the bartender",
       "title": "Treasure Bucket",
       "subtitle": "Grab a bucket for the table.",
-      "duration": 10
+      "duration": 10,
+      "logo": "media/pinkys-hq-logo.png"
     },
     {
       "type": "text",
