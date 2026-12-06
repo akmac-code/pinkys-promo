@@ -115,7 +115,7 @@
 <dialog id="flyerDlg">
   <div class="inner">
     <h2>Add flyer</h2>
-    <label>Pick 1 or 2 flyers (2 = shown side by side)</label>
+    <label>Pick 1 to 3 flyers (2 or 3 = shown side by side; 3 tall 9:16 posters fit perfectly)</label>
     <input id="flyerFiles" type="file" accept="image/*" multiple>
     <canvas id="flyerCanvas" class="preview hidden" width="1920" height="1080"></canvas>
     <div class="row">
@@ -289,18 +289,19 @@
       drawCard(ctx, im, Math.round((W - w) / 2), Math.round((H - h) / 2), w, h);
       return "Placed on the Pinky's background.";
     }
+    // 2 or 3 flyers in a row, all the same height (9:16 posters fit three across)
     drawBackground(ctx);
-    var gap = 60, boxW = (1800 - gap) / 2, boxH = 900;
-    var sizes = imgs.map(function (m) {
-      var k = Math.min(boxW / m.naturalWidth, boxH / m.naturalHeight);
-      return [Math.round(m.naturalWidth * k), Math.round(m.naturalHeight * k)];
-    });
-    var total = sizes[0][0] + sizes[1][0] + gap, x = Math.round((W - total) / 2);
+    var gap = imgs.length === 3 ? 48 : 60, maxW = 1800, maxH = imgs.length === 3 ? 960 : 900;
+    var ars = imgs.map(function (m) { return m.naturalWidth / m.naturalHeight; });
+    var sumAr = ars.reduce(function (a, b) { return a + b; }, 0);
+    var h = Math.min(maxH, (maxW - gap * (imgs.length - 1)) / sumAr);
+    var total = sumAr * h + gap * (imgs.length - 1), x = Math.round((W - total) / 2), y = Math.round((H - h) / 2);
     imgs.forEach(function (m, i) {
-      drawCard(ctx, m, x, Math.round((H - sizes[i][1]) / 2), sizes[i][0], sizes[i][1]);
-      x += sizes[i][0] + gap;
+      var w = Math.round(ars[i] * h);
+      drawCard(ctx, m, x, y, w, Math.round(h));
+      x += w + gap;
     });
-    return "Two flyers side by side on the Pinky's background.";
+    return (imgs.length === 3 ? "Three" : "Two") + " flyers side by side on the Pinky's background.";
   }
 
   function canvasToJpeg(canvas) {
@@ -475,9 +476,9 @@
   });
   $("flyerCancel").addEventListener("click", function () { $("flyerDlg").close(); });
   $("flyerFiles").addEventListener("change", function (e) {
-    var files = Array.prototype.slice.call(e.target.files || [], 0, 2);
+    var files = Array.prototype.slice.call(e.target.files || [], 0, 3);
     if (!files.length) return;
-    if ((e.target.files || []).length > 2) alert("Only the first 2 flyers are used for one slide. Add the rest as separate slides.");
+    if ((e.target.files || []).length > 3) alert("Only the first 3 flyers are used for one slide. Add the rest as separate slides.");
     flyerNames = files.map(function (f) { return f.name; });
     Promise.all(files.map(loadImage)).then(function (imgs) {
       flyerImgs = imgs;
