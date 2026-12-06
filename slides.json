@@ -1,0 +1,52 @@
+{
+  "defaults": {
+    "duration": 10,
+    "brand": "Pinky's HQ",
+    "fallbackSubtitle": "Your hideaway in Mandeville"
+  },
+  "slides": [
+    {
+      "type": "text",
+      "theme": "pink",
+      "kicker": "Welcome to the hideaway",
+      "title": "Pinky's HQ",
+      "subtitle": "Cold drinks. Good vibes. Indoor & outdoor seating.",
+      "footer": "Three Chains Rd · 4th gate on the right",
+      "duration": 12
+    },
+    {
+      "type": "text",
+      "theme": "dark",
+      "kicker": "Ask the bartender",
+      "title": "Treasure Bucket",
+      "subtitle": "Grab a bucket for the table.",
+      "duration": 10
+    },
+    {
+      "type": "text",
+      "theme": "pink",
+      "kicker": "Thursday 24/12/2026",
+      "title": "Christmas Eve at Pinky's HQ",
+      "subtitle": "Spend the night before Christmas with us.",
+      "end": "2026-12-24",
+      "duration": 12
+    },
+    {
+      "type": "text",
+      "theme": "light",
+      "kicker": "Stay connected",
+      "title": "Free Guest Wi-Fi",
+      "subtitle": "Network: Pinkys HQ Guest",
+      "duration": 8
+    },
+    {
+      "type": "text",
+      "theme": "dark",
+      "kicker": "Rentals by Pinky's Ventures",
+      "title": "Tents, Tables, Chairs & Ice",
+      "subtitle": "Planning an event? WhatsApp us.",
+      "footer": "876-232-4477",
+      "duration": 10
+    }
+  ]
+}

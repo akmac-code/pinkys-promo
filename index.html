@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinky's HQ Promo Screen</title>
+<style>
+  :root {
+    --pink: #e8318a;
+    --pink-deep: #a3155c;
+    --ink: #0d0a0c;
+    --cream: #fff6fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #000; overflow: hidden;
+    cursor: none;
+    font-family: "Helvetica Neue", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 16:9 stage that fills the TV */
+  #stage {
+    position: absolute; inset: 0;
+    margin: auto;
+    width: 100vw; height: 56.25vw;
+    max-height: 100vh; max-width: 177.78vh;
+    overflow: hidden; background: #000;
+  }
+  .layer {
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 900ms ease;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .layer.show { opacity: 1; }
+  .layer img, .layer video {
+    width: 100%; height: 100%;
+    object-fit: contain; background: #000;
+  }
+  .layer img.cover, .layer video.cover { object-fit: cover; }
+
+  /* Text slides — sized off the stage width so they scale to any TV */
+  .text {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: flex-start;
+    padding: 0 7%;
+    color: var(--cream);
+    position: relative;
+  }
+  .text.pink  { background: radial-gradient(120% 140% at 85% 10%, #ff5aa8 0%, var(--pink) 45%, var(--pink-deep) 100%); }
+  .text.dark  { background: radial-gradient(120% 140% at 85% 10%, #2a1420 0%, #140a10 55%, var(--ink) 100%); }
+  .text.dark .kicker { color: var(--pink); }
+  .text.dark .rule { background: var(--pink); }
+  .text.light { background: var(--cream); color: var(--ink); }
+  .text.light .kicker { color: var(--pink); }
+  .text.light .rule { background: var(--pink); }
+
+  .kicker {
+    font-size: 2.1vw; font-weight: 700;
+    letter-spacing: .35vw; text-transform: uppercase;
+    opacity: .95; margin-bottom: 1.6vw;
+  }
+  .title {
+    font-size: 7.4vw; font-weight: 900;
+    line-height: .98; letter-spacing: -.15vw;
+    max-width: 88%;
+  }
+  .rule {
+    width: 9vw; height: .55vw;
+    background: var(--cream);
+    margin: 2.4vw 0 2vw;
+    border-radius: 1vw;
+  }
+  .subtitle {
+    font-size: 2.9vw; font-weight: 500;
+    line-height: 1.25; max-width: 80%;
+    opacity: .95;
+  }
+  .footer {
+    position: absolute; left: 7%; right: 7%; bottom: 5%;
+    font-size: 1.7vw; font-weight: 600;
+    letter-spacing: .1vw; opacity: .85;
+  }
+  .brand {
+    position: absolute; right: 4%; top: 5%;
+    font-size: 1.6vw; font-weight: 900;
+    letter-spacing: .3vw; text-transform: uppercase;
+    opacity: .8;
+  }
+
+  /* Tiny status dot, bottom-right: green = live config, amber = offline copy */
+  #status {
+    position: fixed; right: 10px; bottom: 10px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #2ecc71; opacity: .35;
+  }
+  #status.offline { background: #f5a623; opacity: .8; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="a"></div>
+  <div class="layer" id="b"></div>
+</div>
+<div id="status" title="config status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CONFIG_URL = "slides.json";
+  var CONFIG_REFRESH_MS = 2 * 60 * 1000;      // re-check slides.json every 2 minutes
+  var HARD_RELOAD_MS = 6 * 60 * 60 * 1000;     // full page reload every 6 hours (keeps a low-RAM TV healthy)
+  var STORAGE_KEY = "pinkys-promo-config";
+
+  var layers = [document.getElementById("a"), document.getElementById("b")];
+  var front = 0;
+  var config = null;
+  var index = -1;
+  var timer = null;
+  var statusDot = document.getElementById("status");
+
+  // ---------- storage (wrapped: some TV webviews throw) ----------
+  function saveLocal(cfg) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+  function loadLocal() {
+    try { var s = localStorage.getItem(STORAGE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+
+  // ---------- config ----------
+  function fetchConfig() {
+    return fetch(CONFIG_URL + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (cfg) {
+        if (!cfg || !Array.isArray(cfg.slides)) throw new Error("slides.json has no slides array");
+        statusDot.className = "";
+        saveLocal(cfg);
+        return cfg;
+      })
+      .catch(function (err) {
+        console.warn("Config fetch failed, using saved copy:", err.message);
+        statusDot.className = "offline";
+        return loadLocal() || config || { defaults: {}, slides: [] };
+      });
+  }
+
+  // ---------- scheduling ----------
+  var DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+  function toMinutes(hhmm) {
+    var p = String(hhmm).split(":");
+    return parseInt(p[0], 10) * 60 + parseInt(p[1] || "0", 10);
+  }
+  function ymd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // Is this slide allowed to show right now (TV's local time)?
+  function isActive(slide, now) {
+    if (slide.enabled === false) return false;
+    var today = ymd(now);
+    if (slide.start && today < slide.start) return false;
+    if (slide.end && today > slide.end) return false;
+
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var day = DAYS[now.getDay()];
+    var yesterday = DAYS[(now.getDay() + 6) % 7];
+
+    var hasTime = slide.from && slide.to;
+    if (!hasTime) {
+      return !slide.days || slide.days.indexOf(day) !== -1;
+    }
+    var from = toMinutes(slide.from), to = toMinutes(slide.to);
+    if (from <= to) {
+      // same-day window, e.g. 17:00–20:00
+      return (!slide.days || slide.days.indexOf(day) !== -1) && mins >= from && mins < to;
+    }
+    // overnight window, e.g. 20:00–02:00 (Friday night spills into Saturday morning)
+    if (mins >= from) return !slide.days || slide.days.indexOf(day) !== -1;
+    if (mins < to)    return !slide.days || slide.days.indexOf(yesterday) !== -1;
+    return false;
+  }
+
+  function activeSlides() {
+    var now = new Date();
+    var list = (config && config.slides || []).filter(function (s) { return isActive(s, now); });
+    if (list.length) return list;
+    // Nothing scheduled: fall back so the screen is never blank
+    return [{
+      type: "text", theme: "dark",
+      kicker: "Welcome to", title: "Pinky's HQ",
+      subtitle: (config && config.defaults && config.defaults.fallbackSubtitle) || "Your hideaway in Mandeville",
+      duration: 15
+    }];
+  }
+
+  // ---------- rendering ----------
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function buildSlide(slide) {
+    var el;
+    if (slide.type === "image") {
+      el = document.createElement("img");
+      el.src = slide.src;
+      el.alt = "";
+      if (slide.fit === "cover") el.className = "cover";
+    } else if (slide.type === "video") {
+      el = document.createElement("video");
+      el.src = slide.src;
+      el.muted = true;                 // TVs block autoplay with sound
+      el.autoplay = true;
+      el.playsInline = true;
+      el.preload = "auto";
+      if (slide.fit === "cover") el.className = "cover";
+    } else {
+      var theme = slide.theme || "pink";
+      var brand = (config && config.defaults && config.defaults.brand) || "Pinky's HQ";
+      el = document.createElement("div");
+      el.className = "text " + theme;
+      el.innerHTML =
+        '<div class="brand">' + esc(brand) + '</div>' +
+        (slide.kicker ? '<div class="kicker">' + esc(slide.kicker) + '</div>' : '') +
+        '<div class="title">' + esc(slide.title) + '</div>' +
+        (slide.subtitle ? '<div class="rule"></div><div class="subtitle">' + esc(slide.subtitle) + '</div>' : '') +
+        (slide.footer ? '<div class="footer">' + esc(slide.footer) + '</div>' : '');
+    }
+    return el;
+  }
+
+  function show(slide) {
+    var back = 1 - front;
+    var layer = layers[back];
+    layer.innerHTML = "";
+    var el = buildSlide(slide);
+    layer.appendChild(el);
+
+    // fade in the new layer, fade out the old one
+    requestAnimationFrame(function () {
+      layer.classList.add("show");
+      layers[front].classList.remove("show");
+      var old = layers[front];
+      setTimeout(function () {
+        // free memory: stop old video, clear old layer
+        var v = old.querySelector("video");
+        if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
+        if (!old.classList.contains("show")) old.innerHTML = "";
+      }, 1000);
+      front = back;
+    });
+
+    var defaultSecs = (config && config.defaults && config.defaults.duration) || 10;
+    var secs = slide.duration || defaultSecs;
+
+    clearTimeout(timer);
+    if (slide.type === "video") {
+      // advance when the video ends, with a safety timeout in case it stalls
+      el.addEventListener("ended", next, { once: true });
+      el.addEventListener("error", function () { console.warn("Video failed:", slide.src); next(); }, { once: true });
+      var p = el.play && el.play();
+      if (p && p.catch) p.catch(function () {});
+      timer = setTimeout(next, (slide.duration || 120) * 1000);
+    } else {
+      if (slide.type === "image") {
+        el.onerror = function () { console.warn("Image failed:", slide.src); next(); };
+      }
+      timer = setTimeout(next, secs * 1000);
+    }
+
+    preloadAfter();
+  }
+
+  function preloadAfter() {
+    var list = activeSlides();
+    var n = list[(index + 1) % list.length];
+    if (n && n.type === "image") { var i = new Image(); i.src = n.src; }
+  }
+
+  function next() {
+    clearTimeout(timer);
+    var list = activeSlides();
+    index = (index + 1) % list.length;
+    show(list[index]);
+  }
+
+  function prev() {
+    clearTimeout(timer);
+    var list = activeSlides();
+    index = (index - 2 + list.length * 2) % list.length;
+    next();
+  }
+
+  // TV remote / keyboard: right = next, left = back
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") next();
+    if (e.key === "ArrowLeft") prev();
+  });
+
+  // ---------- start ----------
+  fetchConfig().then(function (cfg) {
+    config = cfg;
+    next();
+  });
+
+  setInterval(function () {
+    fetchConfig().then(function (cfg) {
+      var changed = JSON.stringify(cfg) !== JSON.stringify(config);
+      config = cfg;
+      if (changed) console.log("slides.json changed — new slides will play from the next rotation");
+    });
+  }, CONFIG_REFRESH_MS);
+
+  setTimeout(function () { location.reload(); }, HARD_RELOAD_MS);
+})();
+</script>
+</body>
+</html>
