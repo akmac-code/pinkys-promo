@@ -7,6 +7,10 @@
   },
   "slides": [
     {
+      "type": "video",
+      "src": "media/pinkys-ventures-sting-16x9-20261206-141443.mp4"
+    },
+    {
       "type": "text",
       "theme": "light",
       "kicker": "Welcome to",
