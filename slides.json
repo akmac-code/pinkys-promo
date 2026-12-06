@@ -27,7 +27,8 @@
       "title": "Treasure Bucket",
       "subtitle": "Grab a bucket for the table.",
       "duration": 10,
-      "logo": "media/pinkys-hq-logo.png"
+      "logo": "media/pinkys-hq-logo.png",
+      "enabled": false
     },
     {
       "type": "text",
@@ -46,12 +47,6 @@
       "kicker": "Items currently instock",
       "duration": 5,
       "footer": "Coming up next..."
-    },
-    {
-      "type": "image",
-      "src": "media/xmas-bedspreads.jpg",
-      "end": "2026-12-25",
-      "duration": 12
     },
     {
       "type": "image",
