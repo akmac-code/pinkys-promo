@@ -94,6 +94,12 @@
       "type": "image",
       "src": "media/pinky-s-ice-flyer-rebrand-20261206-144110.jpg",
       "duration": 18
+    },
+    {
+      "type": "image",
+      "src": "media/1000628489-20261224-192427.jpg",
+      "duration": 15,
+      "end": "2026-12-25"
     }
   ]
 }
