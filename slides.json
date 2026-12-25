@@ -46,25 +46,29 @@
       "subtitle": "",
       "kicker": "Items currently instock",
       "duration": 5,
-      "footer": "Coming up next..."
-    },
-    {
-      "type": "image",
-      "src": "media/xmas-bath-mats.jpg",
-      "end": "2026-12-25",
-      "duration": 12
+      "footer": "Coming up next...",
+      "enabled": false
     },
     {
       "type": "image",
       "src": "media/xmas-bags-black.jpg",
       "end": "2026-12-25",
-      "duration": 12
+      "duration": 12,
+      "enabled": false
+    },
+    {
+      "type": "image",
+      "src": "media/xmas-bath-mats.jpg",
+      "end": "2026-12-25",
+      "duration": 12,
+      "enabled": false
     },
     {
       "type": "image",
       "src": "media/xmas-bag-brown.jpg",
       "end": "2026-12-25",
-      "duration": 12
+      "duration": 12,
+      "enabled": false
     },
     {
       "type": "text",
